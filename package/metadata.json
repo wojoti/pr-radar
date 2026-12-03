@@ -12,6 +12,8 @@
         "Icon": "vcs-merge-request",
         "Version": "0.1.0",
         "License": "MIT",
+        "Website": "https://github.com/wojoti/pr-radar",
+        "BugReportUrl": "https://github.com/wojoti/pr-radar/issues",
         "EnabledByDefault": true
     },
     "KPackageStructure": "Plasma/Applet",
