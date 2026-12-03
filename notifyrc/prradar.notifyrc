@@ -1,0 +1,79 @@
+[Global]
+Name=PR Radar
+Comment=GitHub pull request monitor
+IconName=vcs-merge-request
+
+[Event/ciFailed]
+Name=CI failed
+Comment=Checks of a pull request failed
+Action=Popup
+
+[Event/ciPassed]
+Name=CI passed
+Comment=Checks of a pull request passed
+Action=Popup
+
+[Event/conflict]
+Name=Merge conflict
+Comment=A pull request has a merge conflict
+Action=Popup
+
+[Event/conflictResolved]
+Name=Conflict resolved
+Comment=A merge conflict was resolved
+Action=Popup
+
+[Event/approved]
+Name=Approved
+Comment=A pull request was approved
+Action=Popup
+
+[Event/changesRequested]
+Name=Changes requested
+Comment=A reviewer requested changes
+Action=Popup
+
+[Event/comment]
+Name=New comments
+Comment=New comments on a pull request
+Action=Popup
+
+[Event/readyToMerge]
+Name=Ready to merge
+Comment=A pull request is ready to merge
+Action=Popup
+
+[Event/merged]
+Name=Merged
+Comment=A pull request was merged
+Action=Popup
+
+[Event/closed]
+Name=Closed
+Comment=A pull request was closed
+Action=Popup
+
+[Event/newPr]
+Name=New PR in watch
+Comment=A pull request appeared in a watch
+Action=Popup
+
+[Event/queueRemoved]
+Name=Removed from merge queue
+Comment=A pull request left the merge queue
+Action=Popup
+
+[Event/behind]
+Name=Branch out of date
+Comment=A pull request branch is behind its base
+Action=Popup
+
+[Event/summary]
+Name=Summary
+Comment=Several pull request changes at once
+Action=Popup
+
+[Event/error]
+Name=Error
+Comment=GitHub login lost
+Action=Popup

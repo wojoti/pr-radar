@@ -1,0 +1,21 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "20959382+wojoti@users.noreply.github.com",
+                "Name": "wojoti"
+            }
+        ],
+        "Id": "local.prradar",
+        "Name": "PR Radar",
+        "Description": "Monitor your GitHub pull requests from the system tray",
+        "Icon": "vcs-merge-request",
+        "Version": "0.1.0",
+        "License": "MIT",
+        "EnabledByDefault": true
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "ApplicationStatus"
+}

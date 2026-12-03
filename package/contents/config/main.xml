@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="General">
+    <entry name="intervalFastSec" type="Int">
+      <label>Fast cycle interval in seconds</label>
+      <default>60</default>
+      <min>10</min>
+    </entry>
+    <entry name="intervalIdleSec" type="Int">
+      <label>Full cycle interval in seconds</label>
+      <default>180</default>
+      <min>10</min>
+    </entry>
+    <entry name="ghPath" type="String">
+      <label>Path to GitHub CLI</label>
+      <default>gh</default>
+    </entry>
+    <entry name="defaultOwner" type="String">
+      <label>Owner used for repo:name</label>
+      <default></default>
+    </entry>
+    <entry name="resultLimit" type="Int">
+      <label>Result limit per watch</label>
+      <default>50</default>
+      <min>1</min>
+      <max>100</max>
+    </entry>
+    <entry name="finishedHours" type="Int">
+      <label>Hours to show finished pull requests</label>
+      <default>24</default>
+      <min>0</min>
+    </entry>
+    <entry name="draftsInBadge" type="Bool">
+      <label>Count drafts in the panel badge</label>
+      <default>false</default>
+    </entry>
+    <entry name="draftsCollapsed" type="Bool">
+      <label>Show drafts in a collapsed group</label>
+      <default>true</default>
+    </entry>
+  </group>
+
+  <group name="Watches">
+    <entry name="watchesJson" type="String">
+      <label>Watches as JSON</label>
+      <default>[{"id":"mine","name":"My PRs","query":"mine","profile":"p-mine","inBadge":true,"enabled":true}]</default>
+    </entry>
+    <entry name="profilesJson" type="String">
+      <label>Notification profiles as JSON; empty means create from templates on first start</label>
+      <default></default>
+    </entry>
+    <entry name="aliasesJson" type="String">
+      <label>Query aliases as JSON</label>
+      <default>{}</default>
+    </entry>
+  </group>
+
+  <group name="Notifications">
+    <entry name="soundVolume" type="Int">
+      <label>Volume of all widget sounds in percent</label>
+      <default>70</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="soundMinGapSec" type="Int">
+      <label>Minimum gap between sounds in seconds</label>
+      <default>3</default>
+      <min>0</min>
+    </entry>
+    <entry name="soundsInDnd" type="Bool">
+      <label>Play sounds in Do Not Disturb mode</label>
+      <default>false</default>
+    </entry>
+    <entry name="blinkInDnd" type="Bool">
+      <label>Blink in Do Not Disturb mode</label>
+      <default>true</default>
+    </entry>
+    <entry name="startupSummarySound" type="Bool">
+      <label>Play a sound with the startup summary</label>
+      <default>false</default>
+    </entry>
+    <entry name="coalesceThreshold" type="Int">
+      <label>Number of pull requests in one cycle that produces a single summary</label>
+      <default>5</default>
+      <min>1</min>
+    </entry>
+    <entry name="absenceSummary" type="Bool">
+      <label>Summarize changes made while away</label>
+      <default>true</default>
+    </entry>
+    <entry name="errorChannelsJson" type="String">
+      <label>Channels of the error event as JSON</label>
+      <default>{"blink":"off","popup":"persistent","sound":"builtin:error"}</default>
+    </entry>
+    <entry name="ignoredAuthors" type="StringList">
+      <label>Logins whose comments do not produce events</label>
+      <default></default>
+    </entry>
+  </group>
+</kcfg>
