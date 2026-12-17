@@ -296,6 +296,65 @@ Rectangle {
             },
             () => settle(),
             () => shot("paused"),
+            () => {
+                full.expandedMap = {};
+                full.currentKey = "";
+                full.viewModel = F.viewModel("grouped", n);
+            },
+            () => {
+                const headers = collect(full, x => x.visible && x.text === "ACME-12" && x.elide !== undefined);
+                check(headers.length === 1, "group header shown once");
+                const order = full.visibleRows.map(r => r.key).join(",");
+                check(order === "mine|PR_812,mine|PR_77,mine|PR_431,team|PR_1203,team|PR_1210", "group rows first and together: " + order);
+                check(delegates().map(d => d.row.prId).join(",") === "PR_812,PR_77,PR_431,PR_1203,PR_1210", "rendered order matches");
+                const grouped = delegates().filter(d => d.row.prId === "PR_77")[0];
+                const plain = delegates().filter(d => d.row.prId === "PR_431")[0];
+                check(grouped && plain && grouped.mapToItem(full, 0, 0).x > plain.mapToItem(full, 0, 0).x, "group rows are indented");
+                check(labelsWith("· 1 ready").length >= 1, "group header summary");
+            },
+            () => settle(),
+            () => shot("grouped"),
+            () => {
+                const plain = delegates().filter(d => d.row.prId === "PR_431")[0];
+                root.savedY = plain ? plain.mapToItem(full, 0, 0).y : -1;
+                full.setPart("mine|group:g-task:acme-12", false);
+            },
+            () => {
+                check(delegates().length === 3, "collapsed group hides its rows: " + delegates().length);
+                const plain = delegates().filter(d => d.row.prId === "PR_431")[0];
+                const y = plain ? plain.mapToItem(full, 0, 0).y : -1;
+                check(y >= 0 && y < root.savedY - 40, "collapsed group gives its space back (" + root.savedY + " → " + y + ")");
+                check(collect(full, x => x.visible && x.text === "ACME-12" && x.elide !== undefined).length === 1, "collapsed group keeps its header");
+                key(Qt.Key_Down);
+                check(full.currentKey === "mine|PR_431", "keyboard skips the collapsed group");
+                full.viewModel = F.viewModel("grouped", n);
+            },
+            () => {
+                check(delegates().length === 3, "group collapse survives a refresh");
+                full.filterText = "sdk";
+            },
+            () => {
+                check(full.visibleRows.length === 1 && full.visibleRows[0].row.prId === "PR_77", "filter opens a collapsed group");
+                check(collect(full, x => x.visible && x.text === "ACME-12" && x.elide !== undefined).length === 1, "filtered group keeps its header");
+                full.filterText = "";
+                full.viewModel = F.viewModel("normal", n);
+            },
+            () => {
+                check(collect(full, x => x.visible && x.text === "ACME-12" && x.elide !== undefined).length === 0, "no group headers without groups");
+                full.viewModel = F.viewModel("grouped", n);
+                full.setPart("mine|drafts", true);
+            },
+            () => {
+                check(collect(full, x => x.visible && x.text === "ACME-9" && x.elide !== undefined).length === 1, "drafts grouped inside the Drafts part");
+                const order = full.visibleRows.map(r => r.row.prId).join(",");
+                check(order === "PR_431,PR_900,PR_901,PR_1203,PR_1210", "draft group rows in keyboard order: " + order);
+                full.setPart("mine|group:drafts/g-task:acme-9", false);
+            },
+            () => {
+                check(full.visibleRows.map(r => r.row.prId).join(",") === "PR_431,PR_1203,PR_1210", "collapsed draft group skipped");
+            },
+            () => settle(),
+            () => shot("grouped-drafts"),
             () => {}
         ];
     }

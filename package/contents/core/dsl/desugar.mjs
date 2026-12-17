@@ -113,13 +113,13 @@ export function desugar(ast, ctx) {
     return { kind: 'regex', source: v.source, flags: v.flags };
   }
 
-  function patternLeaf(node, allowGlob) {
+  function patternLeaf(node) {
     const values = [];
     for (const v of node.values) {
       if (v.kind === 'regex') {
         const r = regexValue(v);
         if (r) values.push(r);
-      } else if (allowGlob && v.kind === 'atom' && hasGlobChars(v.text)) {
+      } else if (v.kind === 'atom' && hasGlobChars(v.text)) {
         values.push({ kind: 'glob', text: v.text });
       } else {
         values.push(str(v));
@@ -228,9 +228,9 @@ export function desugar(ast, ctx) {
       case 'changes-by':
         return leaf(node, key, node.values.map(str), 'L');
       case 'title':
-        return patternLeaf(node, false);
+        return patternLeaf(node);
       case 'branch':
-        return patternLeaf(node, true);
+        return patternLeaf(node);
       case 'archived':
         flags.hasArchived = true;
         return leaf(node, key, node.values.map(str), 'S');

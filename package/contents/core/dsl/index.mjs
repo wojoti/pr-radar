@@ -1,4 +1,4 @@
-export { compile } from './compile.mjs';
+export { compile, compileFilter } from './compile.mjs';
 export { evaluate } from './evaluate.mjs';
 export { lex } from './lexer.mjs';
 export { parse } from './parser.mjs';

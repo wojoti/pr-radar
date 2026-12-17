@@ -57,6 +57,10 @@
       <label>Query aliases as JSON</label>
       <default>{}</default>
     </entry>
+    <entry name="groupsJson" type="String">
+      <label>Rules that group pull requests inside watch sections, as JSON</label>
+      <default>[]</default>
+    </entry>
   </group>
 
   <group name="Notifications">

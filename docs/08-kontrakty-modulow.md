@@ -34,6 +34,9 @@ Ctx = { viewer: "login", ignoredAuthors: [], now: /* epoch ms */, defaultOwner: 
 
 Watch = { id, name, query, profile /* id profilu */, inBadge: bool, enabled: bool }
 
+GroupRule = { id, name, filter /* składnia z docs/04 §14 */, by: "none"|"title"|"branch"|"repo"|"author"|"base",
+              pattern /* regex bez ukośników, flaga i; tylko title i branch */, minSize /* 1–99, domyślnie 1 */, enabled: bool }
+
 ChannelCell = { blink: "off"|"short"|"untilSeen", popup: "off"|"transient"|"persistent", sound: "builtin:x"|"theme:motyw/x"|"file:/ścieżka"|null }
 Profile = { id, name, events: { [eventId]: ChannelCell } }
 
@@ -58,6 +61,8 @@ compile(text, ctx) → {
   local /* AST albo null */, localText, needs: { details: bool, mergeState: bool }
 }
 evaluate(local, snapshot, ctx) → bool          // local === null → true
+compileFilter(text, ctx) → { ok, errors, warnings, canonical, local /* AST albo null dla pustego */ }
+    // tylko liście B i L; liść S albo tekst → E-LOCAL (docs/04 §14); bez zakresu i domyślnych dodatków
 ```
 
 Kody błędów i ostrzeżeń, semantyka i przykłady: docs/04. Kwalifikatory lokalne używają `derive.mjs`.
@@ -89,6 +94,19 @@ CI_VERSION, ciCurrent(ci)                                             // wersja 
 detailsNodes(data, n) → [node|null] | null                            // odpowiedź Details w kolejności ids; null, gdy brak data
 ciSignature(contexts) → string | null                                 // podpis z checkRunCountsByState i statusContextCountsByState
 withMergeState(snapshot, node, now) → Snapshot
+```
+
+## `core/engine/groups.mjs`
+
+```js
+GROUP_BY, PATTERN_BY /* ["title", "branch"] */, MIN_SIZE_MAX
+normalizeGroupRule(raw, index) → GroupRule; normalizeGroupRules(value, problems) → [GroupRule]   // duplikaty id odrzucane z wpisem w problems
+patternError(source) → string | null              // pusty, regex z cechą nieobsługiwaną w QML (unsupportedRegexFeature), błędny
+compileGroupRule(rule, ctx) → { rule, ok, errors: [{ field: "filter"|"pattern", code, message, start, end }], warnings, filter /* AST|null */, regex /* RegExp i|null */ }
+compileGroupRules(rules, ctx) → [jak wyżej]
+groupValue(compiled, snapshot, ctx) → { id /* małymi literami */, label } | null   // none: id ""; title/branch: całe pierwsze dopasowanie; repo: label repoLabel()
+assignGroups(snapshots /* posortowane */, compiledRules, ctx, scope /* "" | "drafts" | "finished": przedrostek klucza */) → { groups: [{ key, label, rule, ruleId, by, prIds }], byPr: { prId: key } }
+    // reguły po kolei; pomijane wyłączone i błędne; grupa < minSize nie powstaje i jej PR idą do kolejnych reguł; grupy w kolejności pierwszego PR
 ```
 
 ## `core/scheduler.mjs`
@@ -149,7 +167,8 @@ Opisuje je sekcja „Usługi QML” poniżej. Model widoku dla reprezentacji:
 viewModel = {
   sections: [{ watchId, name, error: string|null, warnings: [string], limitHit: bool,
                counts: { total, action, waiting, ready, drafts, finished },
-               rows: [Row], drafts: [Row], finished: [Row] }],
+               rows: [Row], drafts: [Row], finished: [Row],
+               groups: [{ key /* "<id reguły>:<wartość małymi literami>" */, label, rule /* nazwa reguły */, by, prIds: [prId] }] }],
   badge: { count, worst: "action"|"waiting"|"ready"|null },
   status: { lastSync, refreshing, offlineSince, authMissing, rateLow, paused, lastError },
   blink: { mode, prIds },
@@ -158,10 +177,11 @@ viewModel = {
 Row = { prId, url, checksUrl, filesUrl, repo, repoShort, number, title, author, showAuthor, head, base,
         state /* OPEN|MERGED|CLOSED */, level, isDraft, ci /* z wymaganych checków */, ciOptionalFailing: [name] /* tylko do podpowiedzi CI */,
         conflict, review /* reviewFlags + approvals */, threads: { unresolved, unanswered },
-        queue, reasons: [string], updatedAt, muted, unseen: [eventId], tooltip: string }
+        queue, reasons: [string], updatedAt, group /* key z section.groups albo null; lista główna, drafty i finished grupowane osobno (klucze draftów i finished z przedrostkiem "drafts/" i "finished/") */,
+        muted, unseen: [eventId], tooltip: string }
 ```
 
-Akcje dostępne w `main.qml` (`root`): `refresh()`, `refreshPr(prId)`, `openUrl(url)`, `openUrlInBackground(url)` (środkowy klik: bez fokusu dla przeglądarki, popup zostaje), `setMuted(prId, bool)`, `hidePr(prId)`, `markSeen()`, `copyText(text)`, `testSignal(profileId, eventId)`. Dodatkowo `openSettings()`. Reprezentacje dostają `root` jako `actions` i korzystają też z `actions.expanded` oraz `actions.plasmoid.configuration.{draftsCollapsed, finishedHours}`. Tablice z `modelData` Repeatera mają `Array.isArray() === false`, więc UI zamienia je przez `toArray()` z `ui/components/uiformat.mjs`.
+Akcje dostępne w `main.qml` (`root`): `refresh()`, `refreshPr(prId)`, `openUrl(url)`, `openUrlInBackground(url)` (środkowy klik: bez fokusu dla przeglądarki, popup zostaje), `setMuted(prId, bool)`, `hidePr(prId)`, `markSeen()`, `copyText(text)`, `testSignal(profileId, eventId)`. Dodatkowo `openSettings()`. Reprezentacje dostają `root` jako `actions` i korzystają też z `actions.expanded` oraz `actions.plasmoid.configuration.{draftsCollapsed, finishedHours}`. Tablice z `modelData` Repeatera mają `Array.isArray() === false`, więc UI zamienia je przez `toArray()` z `ui/components/uiformat.mjs`. Kolejność wyświetlania z grupami daje `groupedItems(rows, groups) → [{kind: "row", row} | {kind: "group", key, label, rule, rows, counts}]` (grupa w miejscu pierwszego wiersza); zwinięcie grupy to klucz `<watchId>|group:<key>` w `expandedMap`, a `visibleRows()` idzie w tej samej kolejności.
 
 ## Usługi QML
 
@@ -259,6 +279,7 @@ createEngine({
 }) → engine
 
 engine.configure(config) → { problems: [string], profilesCreated, profiles: [Profile] }
+  // groupsJson (albo groups): reguły grup kompilowane przy każdej konfiguracji; błąd reguły to wpis „group "<nazwa>": <kod>: <opis>” w problems
   // config: klucze z main.xml w surowej postaci (watchesJson, profilesJson, aliasesJson, errorChannelsJson jako tekst,
   // ignoredAuthors jako lista) albo już sparsowane (watches, profiles jako tablica lub mapa id → Profile, settings, intervals).
   // settings.blinkShortMs z klucza blinkShortMs (main.qml), domyślnie DEFAULT_BLINK_SHORT_MS; dawny blinkShortSec jest ignorowany.

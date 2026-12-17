@@ -1,5 +1,6 @@
 import { EVENT_TYPES, BLINK_VALUES, POPUP_VALUES, TEMPLATES, makeProfile, offCell } from '../../core/events/presets.mjs';
 import { compile } from '../../core/dsl/index.mjs';
+import { PATTERN_BY, compileGroupRule, normalizeGroupRule } from '../../core/engine/groups.mjs';
 
 export const EVENT_ROWS = Object.freeze([
   { id: 'ciFailed', label: 'CI failed' },
@@ -463,4 +464,85 @@ export function formatAny(value) {
   }
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   return text.length > 120 ? `${text.slice(0, 117)}…` : text;
+}
+
+export const GROUP_BY_OPTIONS = Object.freeze([
+  { value: 'none', text: 'Nothing: one group named after the rule' },
+  { value: 'title', text: 'Text matched in the title' },
+  { value: 'branch', text: 'Text matched in the branch name' },
+  { value: 'repo', text: 'Repository' },
+  { value: 'author', text: 'Author' },
+  { value: 'base', text: 'Base branch' },
+]);
+
+export function usesPattern(by) {
+  return PATTERN_BY.indexOf(by) >= 0;
+}
+
+export function parseGroups(text) {
+  const read = readJson(text);
+  if (read.error) return { groups: [], error: `Stored groups are not valid JSON (${read.error}); saving will replace them.` };
+  if (read.empty) return { groups: [], error: null };
+  if (!Array.isArray(read.value)) return { groups: [], error: 'Stored groups are not a list; saving will replace them.' };
+  const seen = new Set();
+  const groups = [];
+  read.value.forEach((raw, i) => {
+    if (!isObject(raw)) return;
+    const g = normalizeGroupRule(raw, i);
+    if (seen.has(g.id)) g.id = uniqueId(`${g.id}-`, Array.from(seen), groups.length + 1);
+    seen.add(g.id);
+    groups.push(g);
+  });
+  return { groups, error: null };
+}
+
+export function serializeGroups(groups) {
+  return JSON.stringify((groups || []).map((g, i) => normalizeGroupRule(g, i)));
+}
+
+export function checkGroup(rule, ctx) {
+  let compiled;
+  try {
+    compiled = compileGroupRule(rule, ctx);
+  } catch (e) {
+    const error = { field: 'filter', code: 'E-INTERNAL', message: String(e && e.message ? e.message : e), start: 0, end: 0 };
+    return { ok: false, filterError: error, patternError: null, warnings: [], error: `${error.code}: ${error.message}` };
+  }
+  const filterError = compiled.errors.find((e) => e.field === 'filter') || null;
+  const pattern = compiled.errors.find((e) => e.field === 'pattern') || null;
+  const first = filterError || pattern;
+  return {
+    ok: compiled.ok,
+    filterError,
+    patternError: pattern ? pattern.message : null,
+    warnings: compiled.warnings.map((w) => `${w.code}: ${w.message}`),
+    error: first ? (first === pattern ? `Pattern: ${first.message}` : `${first.code}: ${first.message}`) : '',
+  };
+}
+
+export function groupSummary(rule) {
+  const r = normalizeGroupRule(rule, 0);
+  const by = usesPattern(r.by) ? `${r.by} /${r.pattern}/` : r.by === 'none' ? 'one group' : r.by;
+  const parts = [`by ${by}`];
+  if (r.minSize > 1) parts.push(`min ${r.minSize}`);
+  if (r.filter.trim()) parts.push(`filter ${r.filter.trim()}`);
+  return parts.join(' · ');
+}
+
+export function groupHeaderHint(rule) {
+  const r = normalizeGroupRule(rule, 0);
+  switch (r.by) {
+    case 'none':
+      return `One group “${r.name}” with every matching pull request.`;
+    case 'title':
+      return 'One group per text matched in the title, e.g. ACME-123; the header shows that text.';
+    case 'branch':
+      return 'One group per text matched in the branch name; the header shows that text.';
+    case 'repo':
+      return 'One group per repository; the header shows the repository.';
+    case 'author':
+      return 'One group per author; the header shows the login.';
+    default:
+      return 'One group per base branch; the header shows the branch.';
+  }
 }

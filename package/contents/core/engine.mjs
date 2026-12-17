@@ -6,6 +6,7 @@ import { diffEvents } from './events/diff.mjs';
 import { resolveSignals } from './events/channels.mjs';
 import { sameLogin } from './model/derive.mjs';
 import { DEFAULT_WATCHES, defaultProfiles, normalizeCell, normalizeConfig } from './engine/config.mjs';
+import { compileGroupRules } from './engine/groups.mjs';
 import { buildRow, buildViewModel, emptyStatus, emptyViewModel as emptyView, isWithinFinished, trayStatus as trayStatusOf } from './engine/view.mjs';
 import { GRACE_FULL_CYCLES, computeMembership, toSets } from './engine/membership.mjs';
 import { buildTestSignals } from './engine/testsignal.mjs';
@@ -164,6 +165,7 @@ export function createEngine(deps) {
 
   let config = normalizeConfig({});
   let compiled = {};
+  let compiledGroups = [];
   let state = freshState();
 
   const enabledWatches = () => config.watches.filter((w) => w.enabled !== false);
@@ -835,6 +837,7 @@ export function createEngine(deps) {
       unavailable: state.unavailable,
       blink,
       status: statusOf(now),
+      groups: compiledGroups,
       finishedHours: config.finishedHours,
       draftsInBadge: config.draftsInBadge,
       ctx: ctxFor(now),
@@ -885,8 +888,15 @@ export function createEngine(deps) {
 
   function configure(input) {
     config = normalizeConfig(input);
-    compileAll(clock());
-    return { problems: config.problems.slice(), profilesCreated: config.profilesCreated, profiles: config.profileList };
+    const now = clock();
+    compileAll(now);
+    compiledGroups = compileGroupRules(config.groups, ctxFor(now));
+    const problems = config.problems.slice();
+    for (const g of compiledGroups) {
+      const e = g.errors[0];
+      if (e) problems.push(`group "${g.rule.name}": ${e.code}: ${e.message}`);
+    }
+    return { problems, profilesCreated: config.profilesCreated, profiles: config.profileList };
   }
 
   function setMuted(prId, muted) {

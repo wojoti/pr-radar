@@ -168,9 +168,9 @@ function matchValue(key, v, pr, ctx, now) {
     case 'queue':
       return (pr.queue != null) === (v.text === 'yes');
     case 'title':
-      return v.kind === 'regex'
-        ? regexOf(v).test(String(pr.title ?? ''))
-        : String(pr.title ?? '').toLowerCase().indexOf(v.text.toLowerCase()) >= 0;
+      return v.kind === 'str'
+        ? String(pr.title ?? '').toLowerCase().indexOf(v.text.toLowerCase()) >= 0
+        : matchString(v, pr.title);
     case 'branch':
       return matchString(v, pr.head);
     case 'age':

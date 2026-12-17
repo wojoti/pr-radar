@@ -134,6 +134,16 @@ export function viewModel(kind, now) {
       return { sections: sections(), badge, status: status(now), blink: { mode: 'none', prIds: [] }, tooltip: { main: 'PR Radar', sub: '2 need action · 3 waiting · 1 ready' } };
     case 'degraded':
       return { sections: sections(), badge, status: status(now, { offlineSince: now - 6 * M, rateLow: true, paused: false, authMissing: true, lastError: 'Network unreachable' }), blink: { mode: 'untilSeen', prIds: ['PR_812'] }, tooltip: { main: 'PR Radar', sub: '' } };
+    case 'grouped': {
+      const list = sections();
+      list[0].rows = list[0].rows.map((r) => Object.assign(r, { group: r.prId === 'PR_812' || r.prId === 'PR_77' ? 'g-task:acme-12' : null }));
+      list[0].drafts = list[0].drafts.map((r) => Object.assign(r, { group: 'drafts/g-task:acme-9' }));
+      list[0].groups = [
+        { key: 'g-task:acme-12', label: 'ACME-12', rule: 'Task', by: 'title', prIds: ['PR_812', 'PR_77'] },
+        { key: 'drafts/g-task:acme-9', label: 'ACME-9', rule: 'Task', by: 'title', prIds: ['PR_900', 'PR_901'] },
+      ];
+      return { sections: list, badge, status: status(now), blink: { mode: 'none', prIds: [] }, tooltip: { main: 'PR Radar', sub: '' } };
+    }
     case 'paused':
       return { sections: sections(), badge, status: status(now, { paused: true, lastError: 'HTTP 502 from GitHub' }), blink: { mode: 'none', prIds: [] }, tooltip: { main: 'PR Radar', sub: '' } };
     default:

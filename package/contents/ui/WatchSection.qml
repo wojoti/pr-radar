@@ -31,8 +31,12 @@ ColumnLayout {
     readonly property var warnings: Fmt.toArray(sectionData ? sectionData.warnings : null)
     readonly property bool limitHit: !!(sectionData && sectionData.limitHit) && !warnings.some(w => String(w).indexOf("LIMIT") >= 0)
     readonly property var rows: Fmt.filterRows(sectionData ? sectionData.rows : [], filterText)
+    readonly property var groups: sectionData ? sectionData.groups : []
+    readonly property var items: Fmt.groupedItems(rows, groups)
     readonly property var drafts: Fmt.filterRows(sectionData ? sectionData.drafts : [], filterText)
     readonly property var finished: Fmt.filterRows(sectionData ? sectionData.finished : [], filterText)
+    readonly property var draftItems: Fmt.groupedItems(drafts, groups)
+    readonly property var finishedItems: Fmt.groupedItems(finished, groups)
     readonly property int matchCount: rows.length + drafts.length + finished.length
     readonly property bool open: Fmt.partOpen(expandedMap, watchId, "section", true, filterActive)
     readonly property bool draftsOpen: Fmt.partOpen(expandedMap, watchId, "drafts", Fmt.partDefault("drafts", draftsCollapsed), filterActive)
@@ -180,9 +184,9 @@ ColumnLayout {
         }
 
         Repeater {
-            model: section.rows
+            model: section.items
 
-            delegate: rowComponent
+            delegate: itemComponent
         }
 
         GroupHeader {
@@ -194,9 +198,9 @@ ColumnLayout {
         }
 
         Repeater {
-            model: section.draftsOpen ? section.drafts : []
+            model: section.draftsOpen ? section.draftItems : []
 
-            delegate: rowComponent
+            delegate: itemComponent
         }
 
         GroupHeader {
@@ -208,9 +212,52 @@ ColumnLayout {
         }
 
         Repeater {
-            model: section.finishedOpen ? section.finished : []
+            model: section.finishedOpen ? section.finishedItems : []
 
-            delegate: rowComponent
+            delegate: itemComponent
+        }
+    }
+
+    Component {
+        id: itemComponent
+
+        ColumnLayout {
+            id: itemBlock
+
+            required property var modelData
+
+            readonly property bool isGroup: modelData.kind === "group"
+            readonly property var groupRows: isGroup ? Fmt.toArray(modelData.rows) : []
+            readonly property string part: isGroup ? Fmt.groupPart(modelData.key) : ""
+            readonly property bool groupOpen: isGroup && Fmt.partOpen(section.expandedMap, section.watchId, part, true, section.filterActive)
+
+            Layout.fillWidth: true
+            spacing: 0
+
+            RuleGroupHeader {
+                visible: itemBlock.isGroup
+                text: itemBlock.isGroup ? String(itemBlock.modelData.label) : ""
+                rule: itemBlock.isGroup ? String(itemBlock.modelData.rule) : ""
+                count: itemBlock.groupRows.length
+                counts: itemBlock.isGroup ? itemBlock.modelData.counts : ({})
+                open: itemBlock.groupOpen
+                enabled: !section.filterActive
+                onToggleClicked: section.toggleRequested(section.watchId + "|" + itemBlock.part, !itemBlock.groupOpen)
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: itemBlock.isGroup ? Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing : 0
+                // An emptied layout keeps its last implicit height, so a collapsed group hides it instead.
+                visible: !itemBlock.isGroup || itemBlock.groupOpen
+                spacing: 0
+
+                Repeater {
+                    model: itemBlock.isGroup ? (itemBlock.groupOpen ? itemBlock.groupRows : []) : [itemBlock.modelData.row]
+
+                    delegate: rowComponent
+                }
+            }
         }
     }
 
@@ -234,6 +281,61 @@ ColumnLayout {
             }
             onIsCurrentChanged: if (isCurrent) section.currentRowShown(rowDelegate)
             Component.onCompleted: if (isCurrent) section.currentRowShown(rowDelegate)
+        }
+    }
+
+    component RuleGroupHeader: PlasmaComponents3.ToolButton {
+        id: ruleHeader
+
+        property bool open: true
+        property string rule: ""
+        property int count: 0
+        property var counts: ({})
+
+        signal toggleClicked()
+
+        Layout.fillWidth: true
+        Accessible.name: text + ", " + count + (open ? ", expanded" : ", collapsed")
+        onClicked: toggleClicked()
+
+        PlasmaComponents3.ToolTip {
+            text: "Grouped by rule “" + ruleHeader.rule + "”"
+        }
+
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                source: ruleHeader.open ? "arrow-down" : "arrow-right"
+            }
+            PlasmaComponents3.Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: ruleHeader.text
+                textFormat: Text.PlainText
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            PlasmaComponents3.Label {
+                text: String(ruleHeader.count)
+                textFormat: Text.PlainText
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                color: Kirigami.Theme.disabledTextColor
+            }
+            Repeater {
+                model: Fmt.summaryParts(ruleHeader.counts)
+
+                delegate: PlasmaComponents3.Label {
+                    required property var modelData
+
+                    text: "· " + modelData.text
+                    textFormat: Text.PlainText
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    color: modelData.kind === "action" ? Kirigami.Theme.negativeTextColor : modelData.kind === "ready" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.neutralTextColor
+                }
+            }
         }
     }
 

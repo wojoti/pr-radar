@@ -18,6 +18,11 @@ ConfigModel {
         source: "ConfigAliases.qml"
     }
     ConfigCategory {
+        name: "Groups"
+        icon: "view-group"
+        source: "ConfigGroups.qml"
+    }
+    ConfigCategory {
         name: "Notifications"
         icon: "notifications"
         source: "ConfigNotifications.qml"

@@ -652,7 +652,7 @@ test('viewModel matches the docs/08 contract', async () => {
   assert.deepEqual(keys(vm.tooltip), ['main', 'sub']);
   assert.equal(vm.sections.length, 2);
   for (const s of vm.sections) {
-    assert.deepEqual(keys(s), ['counts', 'drafts', 'error', 'finished', 'limitHit', 'name', 'rows', 'warnings', 'watchId']);
+    assert.deepEqual(keys(s), ['counts', 'drafts', 'error', 'finished', 'groups', 'limitHit', 'name', 'rows', 'warnings', 'watchId']);
     assert.deepEqual(keys(s.counts), ['action', 'drafts', 'finished', 'ready', 'total', 'waiting']);
   }
   const mine = vm.sections[0];
@@ -661,7 +661,7 @@ test('viewModel matches the docs/08 contract', async () => {
   assert.equal(mine.drafts.length, 1);
   const row = mine.rows[0];
   assert.deepEqual(keys(row), [
-    'author', 'base', 'checksUrl', 'ci', 'ciOptionalFailing', 'conflict', 'filesUrl', 'head', 'isDraft', 'level', 'muted', 'number', 'prId',
+    'author', 'base', 'checksUrl', 'ci', 'ciOptionalFailing', 'conflict', 'filesUrl', 'group', 'head', 'isDraft', 'level', 'muted', 'number', 'prId',
     'queue', 'reasons', 'repo', 'repoShort', 'review', 'showAuthor', 'state', 'threads', 'title', 'tooltip', 'unseen', 'updatedAt', 'url',
   ]);
   assert.deepEqual(keys(row.review), ['approvals', 'approved', 'changes', 'none', 'required']);

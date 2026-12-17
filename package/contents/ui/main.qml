@@ -116,7 +116,7 @@ PlasmoidItem {
         function readConfig() {
             const c = Plasmoid.configuration;
             const keys = ["intervalFastSec", "intervalIdleSec", "defaultOwner", "resultLimit", "finishedHours", "draftsInBadge",
-                "draftsCollapsed", "watchesJson", "profilesJson", "aliasesJson", "soundVolume", "soundMinGapSec", "soundsInDnd",
+                "draftsCollapsed", "watchesJson", "profilesJson", "aliasesJson", "groupsJson", "soundVolume", "soundMinGapSec", "soundsInDnd",
                 "blinkInDnd", "startupSummarySound", "coalesceThreshold", "absenceSummary", "errorChannelsJson"];
             const raw = {};
             for (const key of keys)

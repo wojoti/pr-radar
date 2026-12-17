@@ -60,7 +60,7 @@ Reguły leksykalne:
 | Cytat | `"needs review"` | wszędzie; spacje w wartości |
 | Lista (OR) | `alice,bob` | każdy kwalifikator; z `-` oznacza „żadne z” |
 | `@me` | `author:@me` | kwalifikatory z loginem; lokalnie oznacza login z `viewer` |
-| Wzorzec glob | `acme/*-front`, `feat/*` | `repo`, `branch` |
+| Wzorzec glob | `acme/*-front`, `feat/*`, `*ACME-*` | `repo`, `branch`, `title` |
 | Regex | `/ACME-\d+/i` | `title`, `branch` |
 | Porównanie | `>2`, `>=2`, `<5`, `3`, `1..4` | liczby i czasy |
 | Czas | `30m`, `12h`, `3d`, `2w` | `age`, `idle` |
@@ -128,7 +128,7 @@ Klasy:
 | `ready` | `yes`, `no` | gotowy do merge według [05, sekcja 2](05-zdarzenia-i-powiadomienia.md#2-stany-pochodne) |
 | `behind` | `yes`, `no` | `mergeStateStatus = BEHIND` (pole pobierane rzadziej, sekcja 7 w 03) |
 | `queue` | `yes`, `no` | PR jest w merge queue |
-| `title` | `"tekst"`, `/regex/i`, lista | podciąg bez rozróżniania wielkości liter albo regex na tytule |
+| `title` | `tekst`, `"tekst"`, glob, `/regex/i`, lista | podciąg bez rozróżniania wielkości liter; wartość bez cudzysłowu z `*` lub `?` to glob na całym tytule (`title:*ACME-*`, `title:fix*`); albo regex na tytule |
 | `branch` | glob, `/regex/` | `headRefName` |
 | `repo` z wzorcem | glob | `nameWithOwner` |
 | `age` | porównanie czasu | czas od `createdAt` |
@@ -229,7 +229,7 @@ Ta tabela to jednocześnie zestaw testów wzorcowych dla `compile()`.
 ## 11. Różnice względem wyszukiwarki GitHuba
 
 1. `review:` i `status:` są liczone lokalnie ze świeżego stanu, więc wynik może różnić się od github.com/pulls (zmierzone rozbieżności w [03, sekcja 7](03-architektura.md#7-pomiary-2026-12-03-24-moje-otwarte-pr)). `status:` w wyszukiwarce GitHuba patrzy na rollup wszystkich checków, a `status:` i `ci:` w widgecie tylko na wymagane, więc PR czerwony wyłącznie przez check opcjonalny GitHub uzna za `status:failure`, a widget nie.
-2. `title:` nie istnieje w GitHubie i szuka podciągu albo regexu. `in:title` działa jak w GitHubie, czyli po słowach.
+2. `title:` nie istnieje w GitHubie i szuka podciągu, wzorca glob albo regexu. `in:title` działa jak w GitHubie, czyli po słowach.
 3. `NOT` i `-( … )` działają dzięki przekształceniu De Morgana.
 4. Domyślnie dochodzą `is:pr is:open archived:false`.
 5. Listy po przecinku działają w każdym kwalifikatorze.
@@ -245,6 +245,7 @@ Ta tabela to jednocześnie zestaw testów wzorcowych dla `compile()`.
 | `E-ALIAS` | nieznany alias, cykl, ponad 5 poziomów | jak wyżej |
 | `E-MIX` | liść S i liść L w jednym członie najwyższego poziomu | jak wyżej, z nazwami obu liści |
 | `E-SCOPE` | część serwerowa bez zakresu | jak wyżej, z podpowiedzią `org:`/`author:` |
+| `E-LOCAL` | filtr grupy (sekcja 14) zawiera kwalifikator sprawdzany tylko przez GitHub (klasa S) albo tekst | reguła grupy nie działa, błąd na stronie Groups |
 | `W-UNKNOWN-KEY` | nieznany kwalifikator | przekazany do GitHuba; podpowiedź przy literówce (odległość edycyjna ≤ 2) |
 | `W-BROAD` | zakres to tylko `org`/`user` | ostrzeżenie w podglądzie |
 | `W-LIMIT` | `issueCount` > limit | ostrzeżenie w podglądzie i w nagłówku sekcji |
@@ -264,3 +265,13 @@ Warnings:   –
 ```
 
 Walidacja (parser i kompilator) działa przy każdej zmianie tekstu. Przycisk „Test” uruchamia jedno wyszukiwanie i pobiera stan znalezionych PR, a potem pokazuje liczby i pięć pierwszych PR.
+
+## 14. Filtry grup
+
+Reguła grupy ([06, sekcja 2](06-ui.md#grupy)) ma filtr w tej samej składni, ale sprawdzany wyłącznie lokalnie na pobranych PR (`compileFilter(text, ctx)`):
+
+- przechodzi przez te same kroki 1–4 (lekser, aliasy, rozszerzenia, negacja do liści); dozwolone są tylko liście B i L, więc `involves:`, `review-requested:` i tekst pełnotekstowy dają `E-LOCAL` z pozycją liścia;
+- nie ma części serwerowej, zakresu (`E-SCOPE`) ani domyślnych dodatków; pusty filtr oznacza każdy PR;
+- `@me` oznacza login z `viewer` w chwili budowy widoku, a daty względne liczą się od tej chwili.
+
+Przykłady: `title:*ACME-*`, `repo:acme/*-front`, `author:alice,bob`, `label:backend -is:draft`, `$fronty`, `mine ci:failing`.

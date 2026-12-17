@@ -12,6 +12,7 @@ import {
   unanswered,
 } from '../model/derive.mjs';
 import { repoLabel } from '../events/format.mjs';
+import { assignGroups } from './groups.mjs';
 
 const PASSED = ['SUCCESS', 'NEUTRAL'];
 const FAILED = ['FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE'];
@@ -138,6 +139,7 @@ export function buildRow(pr, ctx, extra) {
     queue: pr.queue ?? null,
     reasons,
     updatedAt: pr.updatedAt,
+    group: info.group ?? null,
     muted: !!info.muted,
     unseen,
     tooltip: rowTooltip(pr, ctx, unseen),
@@ -186,6 +188,7 @@ export function buildViewModel(input) {
     flags = {},
     unseen = {},
     unavailable,
+    groups: groupRules = [],
     blink = { mode: 'none', prIds: [] },
     status: statusIn,
     finishedHours = 24,
@@ -209,8 +212,19 @@ export function buildViewModel(input) {
     const listed = open.filter((pr) => !pr.isDraft).sort((a, b) => compareForList(a, b, ctx));
     const drafts = open.filter((pr) => pr.isDraft).sort(byUpdatedDesc);
     const finished = members.filter((pr) => isWithinFinished(pr, now, finishedHours)).sort(byEndedDesc);
+    const groupings = [
+      assignGroups(listed, groupRules, ctx, ''),
+      assignGroups(drafts, groupRules, ctx, 'drafts'),
+      assignGroups(finished, groupRules, ctx, 'finished'),
+    ];
+    const groupOf = Object.assign({}, groupings[0].byPr, groupings[1].byPr, groupings[2].byPr);
     const toRow = (pr) =>
-      buildRow(pr, ctx, { muted: flags[pr.id]?.muted, unseen: unseen[pr.id], unavailable: missing.has(pr.id) });
+      buildRow(pr, ctx, {
+        muted: flags[pr.id]?.muted,
+        unseen: unseen[pr.id],
+        unavailable: missing.has(pr.id),
+        group: groupOf[pr.id],
+      });
     const rows = listed.map(toRow);
     const counts = { total: open.length, action: 0, waiting: 0, ready: 0, drafts: drafts.length, finished: finished.length };
     for (const row of rows) {
@@ -228,6 +242,9 @@ export function buildViewModel(input) {
       limitHit: !!info.limitHit,
       counts,
       rows,
+      groups: groupings[0].groups
+        .concat(groupings[1].groups, groupings[2].groups)
+        .map((g) => ({ key: g.key, label: g.label, rule: g.rule, by: g.by, prIds: g.prIds.slice() })),
       drafts: drafts.map(toRow),
       finished: finished.map(toRow),
     });

@@ -16,6 +16,62 @@ const defaultLeaf = (key, text) => ({
   end: 0,
 });
 
+function warningCollector(result) {
+  const seen = new Set();
+  return (list) => {
+    for (const w of list) {
+      const k = `${w.code} ${w.message}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        result.warnings.push({ code: w.code, message: w.message });
+      }
+    }
+  };
+}
+
+function frontEnd(src, context, addWarnings) {
+  const lexed = lex(src);
+  addWarnings(lexed.warnings);
+  if (lexed.errors.length) return { errors: lexed.errors };
+  const parsed = parse(lexed.tokens, src.length);
+  if (parsed.errors.length) return { errors: parsed.errors };
+  const aliased = expandAliases(parsed.ast, context.aliases);
+  addWarnings(aliased.warnings);
+  if (aliased.errors.length) return { errors: aliased.errors };
+  const sugared = desugar(aliased.ast, context);
+  addWarnings(sugared.warnings);
+  if (sugared.errors.length) return { errors: sugared.errors };
+  return { errors: [], tree: simplify(toNnf(sugared.ast)), flags: sugared.flags };
+}
+
+export function compileFilter(text, ctx) {
+  const context = ctx || {};
+  const src = String(text ?? '');
+  const result = { ok: false, errors: [], warnings: [], canonical: '', local: null };
+  const front = frontEnd(src, context, warningCollector(result));
+  if (front.errors.length) {
+    result.errors = front.errors;
+    return result;
+  }
+  const tree = front.tree;
+  if (tree && tree.type !== 'true') {
+    const remote = collectLeaves(tree).filter((l) => l.cls === 'S');
+    if (remote.length) {
+      result.errors = remote.map((l) => ({
+        code: 'E-LOCAL',
+        message: `"${printCanonical(l)}" is checked only by GitHub and cannot be used here; use qualifiers checked locally (title, repo, author, label, branch, ci, review, …)`,
+        start: l.start,
+        end: l.end,
+      }));
+      return result;
+    }
+    result.canonical = printCanonical(tree);
+    result.local = tree;
+  }
+  result.ok = true;
+  return result;
+}
+
 export function compile(text, ctx) {
   const context = ctx || {};
   const now = typeof context.now === 'number' ? context.now : Date.now();
@@ -30,34 +86,15 @@ export function compile(text, ctx) {
     localText: '',
     needs: { details: false, mergeState: false },
   };
-  const seenWarnings = new Set();
-  const addWarnings = (list) => {
-    for (const w of list) {
-      const k = `${w.code} ${w.message}`;
-      if (!seenWarnings.has(k)) {
-        seenWarnings.add(k);
-        result.warnings.push({ code: w.code, message: w.message });
-      }
-    }
-  };
+  const addWarnings = warningCollector(result);
   const fail = (errors) => {
     result.errors = errors;
     return result;
   };
 
-  const lexed = lex(src);
-  addWarnings(lexed.warnings);
-  if (lexed.errors.length) return fail(lexed.errors);
-  const parsed = parse(lexed.tokens, src.length);
-  if (parsed.errors.length) return fail(parsed.errors);
-  const aliased = expandAliases(parsed.ast, context.aliases);
-  addWarnings(aliased.warnings);
-  if (aliased.errors.length) return fail(aliased.errors);
-  const sugared = desugar(aliased.ast, context);
-  addWarnings(sugared.warnings);
-  if (sugared.errors.length) return fail(sugared.errors);
-
-  const tree = simplify(toNnf(sugared.ast));
+  const front = frontEnd(src, context, addWarnings);
+  if (front.errors.length) return fail(front.errors);
+  const tree = front.tree;
   const empty = !tree || tree.type === 'true';
   result.canonical = empty ? '' : printCanonical(tree);
   const conjuncts = empty ? [] : tree.type === 'and' ? tree.children : [tree];
@@ -109,8 +146,8 @@ export function compile(text, ctx) {
   }
 
   const defaults = [defaultLeaf('is', 'pr')];
-  if (!sugared.flags.hasState) defaults.push(defaultLeaf('is', 'open'));
-  if (!sugared.flags.hasArchived) defaults.push(defaultLeaf('archived', 'false'));
+  if (!front.flags.hasState) defaults.push(defaultLeaf('is', 'open'));
+  if (!front.flags.hasArchived) defaults.push(defaultLeaf('archived', 'false'));
   const serverKey = (n) => printNode(n, 'server', now, true);
   const serverTree = simplify(expandLists({ type: 'and', children: defaults.concat(serverParts) }), serverKey);
   result.server = printNode(serverTree, 'server', now, false);

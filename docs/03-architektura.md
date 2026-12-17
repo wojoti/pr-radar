@@ -281,6 +281,7 @@ Wnioski, które wpłynęły na projekt:
 | `watchesJson` | `[{"id":"mine","name":"My PRs","query":"mine","profile":"p-mine","inBadge":true,"enabled":true}]` | Obserwacje (wszystkie edytowalne i usuwalne) |
 | `profilesJson` | profile „My PRs” i „Others” z wzorców ([05, sekcja 6](05-zdarzenia-i-powiadomienia.md#6-profile-powiadomień)) | Macierze zdarzenie × kanał. Zapis jako obiekt `{id: Profile}` w kolejności listy; silnik przyjmuje też tablicę |
 | `aliasesJson` | `{}` | Aliasy składni |
+| `groupsJson` | `[]` | Reguły grup w sekcjach popupu ([06, sekcja 2](06-ui.md#grupy)); zmiana przebudowuje tylko widok, bez cyklu |
 | `soundVolume`, `soundMinGapSec`, `soundsInDnd`, `blinkInDnd`, `startupSummarySound`, `coalesceThreshold`, `absenceSummary`, `errorChannelsJson`, `ignoredAuthors` | jak w [05, sekcja 6.4](05-zdarzenia-i-powiadomienia.md#64-ustawienia-globalne) | Ustawienia globalne powiadomień |
 
 **Stan** (`QtQuick.LocalStorage`, czyli SQLite w katalogu danych plasmashell). Nie trzymamy go w konfiguracji widgetu, bo zapis co cykl przepisywałby plik konfiguracji Plasmy.

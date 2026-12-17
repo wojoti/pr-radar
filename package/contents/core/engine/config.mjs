@@ -1,4 +1,5 @@
 import { BLINK_VALUES, EVENT_TYPES, POPUP_VALUES, defaultNotifySettings, makeProfile, offCell } from '../events/presets.mjs';
+import { normalizeGroupRules } from './groups.mjs';
 
 export const DEFAULT_WATCHES = Object.freeze([
   Object.freeze({ id: 'mine', name: 'My PRs', query: 'mine', profile: 'p-mine', inBadge: true, enabled: true }),
@@ -162,6 +163,9 @@ export function normalizeConfig(input) {
   const aliasesIn = parseJsonValue(pick(raw, 'aliases', 'aliasesJson'), 'aliases', problems);
   const aliases = normalizeAliases(aliasesIn.value, problems);
 
+  const groupsIn = parseJsonValue(pick(raw, 'groups', 'groupsJson'), 'groups', problems);
+  const groups = normalizeGroupRules(groupsIn.value, problems);
+
   const errorIn = parseJsonValue(
     get('error') !== undefined ? get('error') : raw.errorChannelsJson,
     'errorChannels',
@@ -181,6 +185,7 @@ export function normalizeConfig(input) {
     profileList: profiles.list,
     profilesCreated,
     aliases,
+    groups,
     defaultOwner: String(get('defaultOwner') ?? '').trim(),
     resultLimit: intIn(get('resultLimit'), 50, 1, 100),
     finishedHours: intIn(get('finishedHours'), 24, 0, 24 * 365),

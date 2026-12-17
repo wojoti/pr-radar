@@ -253,20 +253,52 @@ export function filterRows(rows, filterText) {
   return toArray(rows).filter((r) => rowMatches(r, filterText));
 }
 
+export function groupedItems(rows, groups) {
+  const meta = {};
+  for (const g of toArray(groups)) if (g && g.key) meta[g.key] = g;
+  const items = [];
+  const byKey = {};
+  for (const row of toArray(rows)) {
+    const g = row && row.group ? meta[row.group] : null;
+    if (!g) {
+      items.push({ kind: 'row', row });
+      continue;
+    }
+    let item = byKey[g.key];
+    if (!item) {
+      item = { kind: 'group', key: g.key, label: String(g.label ?? ''), rule: String(g.rule ?? ''), rows: [], counts: { action: 0, waiting: 0, ready: 0 } };
+      byKey[g.key] = item;
+      items.push(item);
+    }
+    item.rows.push(row);
+    if (item.counts[row.level] !== undefined) item.counts[row.level] += 1;
+  }
+  return items;
+}
+
+export function groupPart(key) {
+  return `group:${key}`;
+}
+
 export function visibleRows(sections, filterText, map, draftsCollapsed) {
   const out = [];
   const active = String(filterText ?? '').trim() !== '';
   for (const s of toArray(sections)) {
     const id = s?.watchId ?? '';
     if (!partOpen(map, id, 'section', true, active)) continue;
-    const groups = [
+    const parts = [
       ['rows', true],
       ['drafts', partOpen(map, id, 'drafts', partDefault('drafts', draftsCollapsed), active)],
       ['finished', partOpen(map, id, 'finished', partDefault('finished', draftsCollapsed), active)],
     ];
-    for (const [name, open] of groups) {
+    for (const [name, open] of parts) {
       if (!open) continue;
-      for (const row of filterRows(s?.[name], filterText)) out.push({ key: rowKey(id, row), row });
+      for (const item of groupedItems(filterRows(s?.[name], filterText), s?.groups)) {
+        if (item.kind === 'row') out.push({ key: rowKey(id, item.row), row: item.row });
+        else if (partOpen(map, id, groupPart(item.key), true, active)) {
+          for (const row of item.rows) out.push({ key: rowKey(id, row), row });
+        }
+      }
     }
   }
   return out;

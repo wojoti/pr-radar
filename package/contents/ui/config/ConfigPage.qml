@@ -13,6 +13,7 @@ KCM.SimpleKCM {
     property string cfg_watchesJson: "[{\"id\":\"mine\",\"name\":\"My PRs\",\"query\":\"mine\",\"profile\":\"p-mine\",\"inBadge\":true,\"enabled\":true}]"
     property string cfg_profilesJson: ""
     property string cfg_aliasesJson: "{}"
+    property string cfg_groupsJson: "[]"
     property int cfg_soundVolume: 70
     property int cfg_soundMinGapSec: 3
     property bool cfg_soundsInDnd: false
@@ -34,6 +35,7 @@ KCM.SimpleKCM {
     property string cfg_watchesJsonDefault: "[{\"id\":\"mine\",\"name\":\"My PRs\",\"query\":\"mine\",\"profile\":\"p-mine\",\"inBadge\":true,\"enabled\":true}]"
     property string cfg_profilesJsonDefault: ""
     property string cfg_aliasesJsonDefault: "{}"
+    property string cfg_groupsJsonDefault: "[]"
     property int cfg_soundVolumeDefault: 70
     property int cfg_soundMinGapSecDefault: 3
     property bool cfg_soundsInDndDefault: false
